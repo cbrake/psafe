@@ -42,6 +42,9 @@ type model struct {
 	groups   []string          // groups matching the search, best first
 	history  map[string]string // search text -> what was selected with it
 	root     string            // key of the group shown as the top, "" for all
+	view     string            // group the tree is drawn from: root, or "" for a "/" search
+	scope    []string          // groups a path search resolved to
+	noGroup  string            // the path part that matched no group
 	cursor   int
 	offset   int
 	width    int
@@ -93,18 +96,44 @@ func (m *model) searching() bool { return strings.TrimSpace(m.input.Value()) != 
 // themselves are shown inside open groups. Only the top group is searched.
 func (m *model) refilter() {
 	q := m.input.Value()
-	scoped := m.inRoot(m.db.Entries)
+	m.view, m.scope, m.noGroup = m.root, nil, ""
+	scoped := inGroup(m.db.Entries, m.root)
+	if p, ok := parseSearch(q); ok {
+		if p.absolute {
+			m.view = ""
+		}
+		scoped = inGroup(m.db.Entries, m.view)
+		keys, failed := resolvePath(scoped, m.view, p.parts)
+		m.scope, m.noGroup = keys, failed
+		var in []Entry
+		for _, k := range keys {
+			in = append(in, inGroup(scoped, k)...)
+		}
+		scoped = in
+		q = p.term
+	} else {
+		q = p.term
+	}
+	// Groups a search may name: inside the path's groups, or inside the
+	// pinned group.
+	within := m.scope
+	if within == nil && m.noGroup == "" {
+		within = []string{m.view}
+	}
 	m.toggled = map[string]bool{}
 	m.groupHit, m.ownUnder = map[string]bool{}, map[string]bool{}
 	m.groups = nil
-	if !m.searching() {
+	if strings.TrimSpace(q) == "" {
 		m.matches, m.shown = scoped, scoped
 	} else {
 		m.matches = filterEntries(scoped, q, true)
 		for _, k := range matchGroups(scoped, q) {
-			if k != m.root && !strings.HasPrefix(m.root, k+"\x00") {
-				m.groups = append(m.groups, k)
-				m.groupHit[k] = true
+			for _, g := range within {
+				if isUnder(k, g) {
+					m.groups = append(m.groups, k)
+					m.groupHit[k] = true
+					break
+				}
 			}
 		}
 		ids := map[string]bool{}
@@ -129,8 +158,10 @@ func (m *model) refilter() {
 	switch {
 	case len(m.groups) > 0:
 		m.cursorToGroup(m.groups[0])
-	case m.searching() && len(m.matches) > 0:
+	case strings.TrimSpace(q) != "" && len(m.matches) > 0:
 		m.cursorToEntry(m.matches[0].ID)
+	case len(m.scope) > 0:
+		m.cursorToGroup(m.scope[0])
 	}
 	m.reveal = false
 }
@@ -213,8 +244,8 @@ func (m *model) rebuild() {
 		open = func(n *treeNode) bool { return m.isOpen(n.key) }
 	}
 	n := buildTree(m.shown)
-	if m.root != "" {
-		for _, p := range strings.Split(m.root, "\x00") {
+	if m.view != "" {
+		for _, p := range strings.Split(m.view, "\x00") {
 			if n = n.children[p]; n == nil {
 				m.rows = nil
 				return
@@ -344,7 +375,7 @@ func (m *model) toggleAll() {
 	if r, ok := m.current(); ok && r.isGroup() {
 		key = r.group.key
 	} else {
-		key = m.root
+		key = m.view
 	}
 	n := buildTree(m.shown)
 	if key != "" {
@@ -357,7 +388,7 @@ func (m *model) toggleAll() {
 	var keys []string
 	var walk func(*treeNode)
 	walk = func(n *treeNode) {
-		if n.key != "" && n.key != m.root {
+		if n.key != "" && n.key != m.view {
 			keys = append(keys, n.key)
 		}
 		for _, c := range n.children {
@@ -392,7 +423,7 @@ func (m *model) toggleAll() {
 			parts := splitGroup(cur.entry.Rec.Group)
 			for i := range parts {
 				k := strings.Join(parts[:i+1], "\x00")
-				if k != m.root && !m.isOpen(k) {
+				if k != m.view && !m.isOpen(k) {
 					m.cursorToGroup(k)
 					break
 				}
@@ -577,7 +608,7 @@ func (m *model) View() string {
 		return ""
 	}
 	var b strings.Builder
-	counts := fmt.Sprintf("%d/%d", len(m.matches), len(m.inRoot(m.db.Entries)))
+	counts := fmt.Sprintf("%d/%d", len(m.matches), len(inGroup(m.db.Entries, m.view)))
 	if len(m.groups) > 0 {
 		noun := "groups"
 		if len(m.groups) == 1 {
@@ -589,7 +620,16 @@ func (m *model) View() string {
 	b.WriteString(m.input.View())
 	b.WriteString("\n")
 	crumb := ""
-	if m.root != "" {
+	switch {
+	case m.noGroup != "":
+		crumb = stErr.Render(truncate(printable("no group matches “"+m.noGroup+"”"), m.width/2)) + " "
+	case len(m.scope) > 0:
+		labels := make([]string, len(m.scope))
+		for i, k := range m.scope {
+			labels[i] = strings.ReplaceAll(k, "\x00", " › ")
+		}
+		crumb = stGroup.Render(truncate(printable(strings.Join(labels, ", ")), m.width/2)) + " "
+	case m.root != "":
 		crumb = stGroup.Render(truncate(printable(strings.ReplaceAll(m.root, "\x00", " › ")), m.width/2)) + " "
 	}
 	rule := stRule.Render(strings.Repeat("─", max(m.width-lipgloss.Width(crumb)-lipgloss.Width(count)-1, 0)))

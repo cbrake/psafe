@@ -51,6 +51,10 @@ The master password can also come from $PSAFE_PASSWORD_CMD, for example
   PSAFE_PASSWORD_CMD='secret-tool lookup service psafe'
 or from stdin with --password-stdin; neither is cached.
 
+Picker search: "work/em/gm" searches for gm in Work's group starting with
+"em"; "work/" lists Work; a leading "/" starts from the top even when a
+group is pinned.
+
 Picker keys:
   type to search     up/down, ctrl+p/ctrl+n  move
   ctrl+b/ctrl+f, page up/down  move a page

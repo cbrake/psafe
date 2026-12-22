@@ -23,6 +23,16 @@ Typing searches the database, groups first. Matching is fuzzy and never looks at
 - Results stay in the tree, inside their groups, so each match shows where it lives. Without a matching group, the cursor starts on the best entry.
 - Shortening the search with backspace, or clearing it with `esc`, puts the cursor back where it was the last time the search read the same, when that row is still shown.
 
+A search can start with a group path, like a directory path in a shell:
+
+| Search | Finds |
+| --- | --- |
+| `work/` | everything in Work |
+| `work/em/gm` | `gm` in the group under Work whose name starts with `em` |
+| `/home/bank` | `bank` in Home, starting from the top even when a group is pinned |
+
+Each part before the last `/` picks the groups at that level whose names start with it, ignoring letter case, with a fuzzy match as a fallback. When a part matches several groups, all of them are searched. The groups the path reaches show above the list, or "no group matches" when a part finds none. Without a leading `/`, the path starts from the pinned group. To search for a slash itself, type `\/`.
+
 `ctrl+t` puts the group under the cursor (or the selected entry's group) at the top of the tree: only that group is shown, its path appears above the list, and searches stay inside it. `esc` moves back up one group at a time.
 
 | Key | Action |
