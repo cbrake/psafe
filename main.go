@@ -53,6 +53,7 @@ or from stdin with --password-stdin; neither is cached.
 
 Picker keys:
   type to search     up/down, ctrl+p/ctrl+n  move
+  ctrl+b/ctrl+f, page up/down  move a page
   right/left  open/close a group (when not searching)
   enter    copy password and quit; on a group, open or close it
   ctrl+t   put the group at the top of the tree (esc moves back up)

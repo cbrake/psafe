@@ -21,6 +21,7 @@ Typing searches the database, groups first. Matching is fuzzy and never looks at
 - **Groups** whose name matches are listed closed, and the cursor starts on the best one, so `enter` opens it and `ctrl+t` puts it at the top. The count above the list shows how many groups matched.
 - **Entries** match on their title, username, URL and email. Words can also name the group, so `work git` finds `github` in `Work`, but an entry never matches on its group name alone: searching `work` finds the Work group, not each entry in it.
 - Results stay in the tree, inside their groups, so each match shows where it lives. Without a matching group, the cursor starts on the best entry.
+- Shortening the search with backspace, or clearing it with `esc`, puts the cursor back where it was the last time the search read the same, when that row is still shown.
 
 `ctrl+t` puts the group under the cursor (or the selected entry's group) at the top of the tree: only that group is shown, its path appears above the list, and searches stay inside it. `esc` moves back up one group at a time.
 
@@ -34,7 +35,7 @@ Typing searches the database, groups first. Matching is fuzzy and never looks at
 | `ctrl+u` / `ctrl+l` | Copy the username / URL |
 | `ctrl+o` | Open the URL in the browser |
 | `ctrl+r` | Show or hide the password and notes |
-| `↑`/`↓`, `ctrl+p`/`ctrl+n`, `page up`/`page down` | Move |
+| `↑`/`↓`, `ctrl+p`/`ctrl+n`, `page up`/`page down`, `ctrl+b`/`ctrl+f` | Move |
 | `esc` | Clear the search, then move up from a top group, then quit |
 
 While searching, `→` and `←` move within the search text instead.

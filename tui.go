@@ -32,15 +32,16 @@ type idleMsg struct{ seq int }
 type model struct {
 	db       *DB
 	input    textinput.Model
-	matches  []Entry         // entries matching the search, best first
-	rows     []row           // visible tree rows
-	expanded map[string]bool // groups opened while browsing
-	toggled  map[string]bool // groups opened (true) or closed during the current search
-	groupHit map[string]bool // groups whose names match the search
-	ownUnder map[string]bool // groups holding an entry that matches by itself
-	shown    []Entry         // entries in the search tree: matches and matching groups' contents
-	groups   []string        // groups matching the search, best first
-	root     string          // key of the group shown as the top, "" for all
+	matches  []Entry           // entries matching the search, best first
+	rows     []row             // visible tree rows
+	expanded map[string]bool   // groups opened while browsing
+	toggled  map[string]bool   // groups opened (true) or closed during the current search
+	groupHit map[string]bool   // groups whose names match the search
+	ownUnder map[string]bool   // groups holding an entry that matches by itself
+	shown    []Entry           // entries in the search tree: matches and matching groups' contents
+	groups   []string          // groups matching the search, best first
+	history  map[string]string // search text -> what was selected with it
+	root     string            // key of the group shown as the top, "" for all
 	cursor   int
 	offset   int
 	width    int
@@ -63,7 +64,7 @@ func runTUI(db *DB, query string, timeout, idle time.Duration) error {
 	in.Placeholder = "search"
 	in.SetValue(query)
 	in.Focus()
-	m := &model{db: db, input: in, timeout: timeout, idle: idle, expanded: map[string]bool{}}
+	m := &model{db: db, input: in, timeout: timeout, idle: idle, expanded: map[string]bool{}, history: map[string]string{}}
 	m.refilter()
 	_, err := tea.NewProgram(m, tea.WithAltScreen()).Run()
 	if err == nil && m.idledOut {
@@ -134,6 +135,44 @@ func (m *model) refilter() {
 	m.reveal = false
 }
 
+// searchChanged runs the search after its text changes. Shortening the
+// text (backspace, or esc to clear it) puts the cursor back on what was
+// selected the last time the search read the same, if it is still shown.
+func (m *model) searchChanged(before string) {
+	m.history[before] = m.selection()
+	m.refilter()
+	after := m.input.Value()
+	if len(after) < len(before) {
+		if sel, ok := m.history[after]; ok {
+			m.selectKey(sel)
+		}
+	}
+}
+
+// selection names the row under the cursor: "g" plus a group key, or "e"
+// plus an entry ID.
+func (m *model) selection() string {
+	r, ok := m.current()
+	switch {
+	case !ok:
+		return ""
+	case r.isGroup():
+		return "g" + r.group.key
+	}
+	return "e" + r.entry.ID
+}
+
+// selectKey moves the cursor to a row named by selection, if it is shown.
+func (m *model) selectKey(sel string) {
+	for i, r := range m.rows {
+		if (r.isGroup() && sel == "g"+r.group.key) || (!r.isGroup() && sel == "e"+r.entry.ID) {
+			m.cursor = i
+			m.move(0)
+			return
+		}
+	}
+}
+
 // underHit reports whether a group is, or is inside, a matching group.
 func (m *model) underHit(key string) bool {
 	for k := key; k != ""; {
@@ -190,6 +229,7 @@ func (m *model) rebuild() {
 // still visible.
 func (m *model) setRoot(key, focus string) {
 	m.root = key
+	m.history = map[string]string{}
 	m.input.SetValue("")
 	m.refilter()
 	if focus != "" {
@@ -444,8 +484,9 @@ func (m *model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case "esc":
 			switch {
 			case m.input.Value() != "":
+				before := m.input.Value()
 				m.input.SetValue("")
-				m.refilter()
+				m.searchChanged(before)
 			case m.root != "":
 				m.rootUp()
 			default:
@@ -473,10 +514,10 @@ func (m *model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case "down", "ctrl+n", "ctrl+j", "tab":
 			m.move(1)
 			return m, nil
-		case "pgup":
+		case "pgup", "ctrl+b":
 			m.move(-m.listHeight())
 			return m, nil
-		case "pgdown":
+		case "pgdown", "ctrl+f":
 			m.move(m.listHeight())
 			return m, nil
 		case "right", "left":
@@ -526,7 +567,7 @@ func (m *model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var cmd tea.Cmd
 	m.input, cmd = m.input.Update(msg)
 	if m.input.Value() != before {
-		m.refilter()
+		m.searchChanged(before)
 	}
 	return m, cmd
 }
