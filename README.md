@@ -1,5 +1,7 @@
 # psafe
 
+![psafe logo](logo.svg)
+
 Use [Password Safe](https://pwsafe.org/) (`.psafe3`) databases from the terminal, as a command line tool or a fast interactive picker that can also edit and add entries.
 
 psafe reads and writes the same file as Password Safe and PasswdSafe on Android. When it saves, it changes only the fields you edited and keeps every other field as it was, including field types psafe does not know.
@@ -8,6 +10,14 @@ psafe reads and writes the same file as Password Safe and PasswdSafe on Android.
 
 ```bash
 go build -o ~/.local/bin/psafe .
+```
+
+## Try it
+
+`demo.psafe3` is a sample database to explore psafe with. Its master password is `demo`, and every entry in it is made up.
+
+```bash
+psafe -f demo.psafe3
 ```
 
 ## Picker

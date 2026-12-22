@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 250 96" width="250" height="96" role="img" aria-label="psafe">
+  <style>
+    .door { fill: #dfe2f2; stroke: #4d59ab; }
+    .ink { fill: #4d59ab; }
+    .prompt { fill: none; stroke: #4d59ab; }
+    @media (prefers-color-scheme: dark) {
+      .door { fill: #262b4d; stroke: #8f99e0; }
+      .ink { fill: #8f99e0; }
+      .prompt { stroke: #8f99e0; }
+    }
+  </style>
+  <rect class="ink" x="4" y="22" width="8" height="14" rx="2"/>
+  <rect class="ink" x="4" y="60" width="8" height="14" rx="2"/>
+  <rect class="door" x="10" y="8" width="80" height="80" rx="12" stroke-width="3"/>
+  <polyline class="prompt" points="28,34 42,48 28,62" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path class="ink" d="M64 33a8 8 0 0 1 4.6 14.5L71 63H57l2.400-15.500A8 8 0 0 1 64 33z"/>
+  <text class="ink" x="106" y="61" font-family="JetBrains Mono, Menlo, monospace" font-size="40" font-weight="700">psafe</text>
+</svg>
