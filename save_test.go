@@ -170,17 +170,17 @@ func TestSaveRespectsPasswordSafeLock(t *testing.T) {
 
 	lock := lockPath(db.Path)
 	// A running process (this one) holds the lock.
-	os.WriteFile(lock, fmt.Appendf(nil, "me@%s:%d", host, os.Getpid()), 0o600)
+	mustWrite(t, lock, fmt.Appendf(nil, "me@%s:%d", host, os.Getpid()))
 	if err := db.Update(e.ID, c); err == nil || !strings.Contains(err.Error(), "open in Password Safe") {
 		t.Errorf("live lock: got %v", err)
 	}
 	// Another machine holds the lock.
-	os.WriteFile(lock, []byte("me@elsewhere:1"), 0o600)
+	mustWrite(t, lock, []byte("me@elsewhere:1"))
 	if err := db.Update(e.ID, c); err == nil {
 		t.Error("lock from another machine ignored")
 	}
 	// A lock left by a process that is gone is replaced.
-	os.WriteFile(lock, fmt.Appendf(nil, "me@%s:%d", host, 1<<22+12345), 0o600)
+	mustWrite(t, lock, fmt.Appendf(nil, "me@%s:%d", host, 1<<22+12345))
 	if err := db.Update(e.ID, c); err != nil {
 		t.Errorf("stale lock: %v", err)
 	}
@@ -198,7 +198,7 @@ func TestUnknownFieldsSurviveEdits(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	os.WriteFile(db.Path, data, 0o600)
+	mustWrite(t, db.Path, data)
 	db, err = openDB(db.Path, "three3#;")
 	if err != nil {
 		t.Fatal(err)
@@ -270,5 +270,12 @@ func TestDiskSumTracksSaves(t *testing.T) {
 	data, _ := os.ReadFile(db.Path)
 	if sha256.Sum256(data) != db.diskSum {
 		t.Error("disk sum out of date")
+	}
+}
+
+func mustWrite(t *testing.T, path string, data []byte) {
+	t.Helper()
+	if err := os.WriteFile(path, data, 0o600); err != nil {
+		t.Fatal(err)
 	}
 }

@@ -1,0 +1,53 @@
+# yaml-language-server: $schema=https://goreleaser.com/static/schema.json
+# vim: set ts=2 sw=2 tw=0 fo=cnqoj
+
+version: 2
+
+project_name: psafe
+
+before:
+  hooks:
+    - go mod download
+    # release notes are the CHANGELOG.md section for the tag being released,
+    # followed by how to install or update
+    - bash -c './scripts/extract-changelog.sh $(git describe --tags --abbrev=0) > .release-notes.md'
+    - bash -c 'grep -q "[^[:space:]]" .release-notes.md || { echo "CHANGELOG.md has no section for this tag" >&2; exit 1; }'
+    - bash -c 'printf "\n---\n\n" >> .release-notes.md; cat ./scripts/release-footer.md >> .release-notes.md'
+
+builds:
+  - main: .
+    binary: psafe
+    env:
+      - CGO_ENABLED=0
+    ldflags:
+      - -s -w -X main.version={{ .Tag }}
+    # psafe keeps the master password in the Linux kernel keyring, so it is
+    # built for Linux only
+    goos:
+      - linux
+    goarch:
+      - amd64
+      - arm
+      - arm64
+      - riscv64
+    goarm:
+      - "7"
+
+archives:
+  - formats: ["binary"]
+    # keep in step with assetName in update.go
+    name_template: >-
+      {{- .ProjectName }}-
+      {{- .Tag }}-
+      {{- .Os }}-
+      {{- if eq .Arch "amd64" }}x86_64
+      {{- else }}{{ .Arch }}{{ end }}
+      {{- if .Arm }}{{ .Arm }}{{ end }}
+
+checksum:
+  # keep the name stable across releases: `psafe update` verifies downloads
+  # against this file
+  name_template: "checksums.txt"
+
+changelog:
+  disable: true

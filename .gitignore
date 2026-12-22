@@ -1,1 +1,3 @@
 psafe
+dist/
+.release-notes.md

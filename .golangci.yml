@@ -1,0 +1,20 @@
+version: "2"
+linters:
+  enable:
+    - revive
+  exclusions:
+    generated: lax
+    presets:
+      - common-false-positives
+      - legacy
+      - std-error-handling
+    rules:
+      # The Password Safe format uses Twofish, which Go marks deprecated
+      # for new designs.
+      - path: psafe3\.go
+        text: SA1019
+formatters:
+  enable:
+    - goimports
+  exclusions:
+    generated: lax

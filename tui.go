@@ -238,20 +238,6 @@ func (m *model) underHit(key string) bool {
 // groupKey is the tree key of an entry's group.
 func groupKey(e Entry) string { return strings.Join(splitGroup(e.Rec.Group), "\x00") }
 
-// inRoot keeps the entries inside the top group.
-func (m *model) inRoot(es []Entry) []Entry {
-	if m.root == "" {
-		return es
-	}
-	var out []Entry
-	for _, e := range es {
-		if k := groupKey(e); k == m.root || strings.HasPrefix(k, m.root+"\x00") {
-			out = append(out, e)
-		}
-	}
-	return out
-}
-
 func (m *model) rebuild() {
 	open := func(n *treeNode) bool { return m.expanded[n.key] }
 	if m.searching() {
@@ -313,12 +299,6 @@ func (m *model) cursorToGroup(key string) {
 			m.move(0)
 			return
 		}
-	}
-}
-
-func (m *model) cursorToFirstEntry() {
-	if len(m.rows) > 0 {
-		m.cursor = 0
 	}
 }
 

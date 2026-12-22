@@ -8,9 +8,13 @@ psafe reads and writes the same file as Password Safe and PasswdSafe on Android.
 
 ## Install
 
+Download the binary for your machine from the [releases](https://github.com/cbrake/psafe/releases) (`x86_64` for most PCs), make it executable, and put it on your `PATH`, for example as `~/.local/bin/psafe`. Or build it from source:
+
 ```bash
 go build -o ~/.local/bin/psafe .
 ```
+
+`psafe update` installs the latest release over the running binary, after checking it against the release's published checksums. `psafe update --check` only reports whether a newer release exists. psafe runs on Linux.
 
 ## Try it
 
@@ -22,7 +26,7 @@ psafe -f demo.psafe3
 
 ## Picker
 
-Run `psafe` with no command, optionally with a search: `psafe github`.
+Run `psafe` with no command, optionally with a search: `psafe github`. To open a database other than the default, name it first: `psafe ~/Dropbox/other.psafe3`, or `psafe other.psafe3 github` to search it.
 
 With an empty search, the picker shows the database as a tree of groups, the way Password Safe does: nested groups such as `Work.Email` appear as `Email` inside `Work`, with the number of entries in each. Groups start closed.
 
@@ -52,9 +56,11 @@ Each part before the last `/` picks the groups at that level whose names start w
 | `enter` | Copy the password; the picker stays open. On a group, open or close it |
 | `ctrl+t` | Put the group at the top of the tree |
 | `ctrl+e` | Expand all, or collapse all when everything is already open: the selected group and every group inside it; on an entry, the group at the top, or the whole tree |
+| `ctrl+y` | Copy the password |
 | `ctrl+u` / `ctrl+l` | Copy the username / URL |
 | `ctrl+o` | Open the URL in the browser |
 | `ctrl+r` | Show or hide the password and notes |
+| `ctrl+x` or `F2` / `ctrl+a` | Edit the selected entry / add an entry (see [Editing](#editing)) |
 | `↑`/`↓`, `ctrl+p`/`ctrl+n`, `page up`/`page down`, `ctrl+b`/`ctrl+f` | Move |
 | `esc` | Clear the search, then move up from a top group, then quit |
 
@@ -72,6 +78,8 @@ In the edit form, a click moves to the field clicked.
 
 While psafe uses the mouse, hold `shift` to select text with the terminal as usual.
 
+Workspace tools such as herdr and tmux may keep right clicks for their own pane menu. In herdr, choose **Send right-clicks to pane** in that menu, or run `herdr pane input --current --right-click pane`; setting `right_click_passthrough_modifier = "alt"` in its config sends alt+right clicks to every pane. Every menu item also has a key.
+
 ## Editing
 
 In the picker, `ctrl+x` (or `F2`) edits the selected entry and `ctrl+a` adds a new one, placed in the group under the cursor. The form has the title, group, username, password, URL, email and notes.
@@ -81,10 +89,12 @@ In the picker, `ctrl+x` (or `F2`) edits the selected entry and `ctrl+a` adds a n
 | `tab` / `shift+tab`, `↓` / `↑`, `enter` | Next / previous field (`enter` starts a new line in the notes) |
 | `ctrl+g` | Generate a 20-character password |
 | `ctrl+r` | Show or hide the password |
-| `ctrl+s` | Save |
+| `ctrl+s` | Save: the file is written at once |
 | `esc` | Cancel; with unsaved changes, press it twice |
 
 Groups nest with dots, as in Password Safe: `Work.Email` is Email inside Work.
+
+psafe writes the database each time you press `ctrl+s`; there is no other save step, and nothing is written when you cancel. If a save fails, the form stays open with the reason, and the file is unchanged.
 
 Saving is careful:
 
@@ -141,6 +151,7 @@ export PSAFE_PASSWORD_CMD='secret-tool lookup service psafe'
 - Text from the database is shown with control characters replaced, so an entry cannot send escape sequences to the terminal. `psafe get` and `--json` return fields unchanged, for scripts.
 - `ctrl+o` opens only `http` and `https` URLs.
 - psafe turns off core dumps for itself and does not let other processes attach to it, which keeps the decrypted database out of crash dumps.
+- Each save first copies the database to `~/.local/state/psafe/backups/`, keeping the newest 20. The backups are encrypted with the same master password, so remove them if you change it.
 - psafe declines to open a file that asks for more than 50 million key-stretching iterations.
 
 ## Clipboard
@@ -154,10 +165,18 @@ go test ./...
 go build -o psafe .
 ```
 
+CI runs `go vet`, the tests with the race detector, `govulncheck` and `golangci-lint` on every push.
+
+To release, rename the `[Unreleased]` section of `CHANGELOG.md` to the version, commit, and push a tag such as `v0.1.0`. The release workflow builds the binaries with GoReleaser and publishes them with that section as the release notes.
+
 `testdata/` holds test databases from gopwsafe: `simple.dat` (password `password`) and `three.dat` (password `three3#;`). The tests write databases and check them with gopwsafe as an independent reader.
 
 ## References
 
 - [gopwsafe](https://github.com/tkuhlman/gopwsafe): a Go library for the V3 format, which psafe's tests use to check the files psafe writes. psafe reads and writes the format itself (`psafe3.go`), so that saving keeps every field, including ones gopwsafe does not know. gopwsafe also has a web app (PWA) front end.
-- [Password Safe format V3](https://github.com/pwsafe/pwsafe/blob/master/docs/formatV3.txt): the `.psafe3` format psafe reads.
+- [Password Safe format V3](https://github.com/pwsafe/pwsafe/blob/master/docs/formatV3.txt): the `.psafe3` format psafe reads and writes.
 - [Password Safe format V4](https://github.com/pwsafe/pwsafe/blob/master/docs/formatV4.txt): the newer format. psafe does not support it yet.
+
+## License
+
+MIT; see [LICENSE](LICENSE). The test databases in `testdata/` come from [gopwsafe](https://github.com/tkuhlman/gopwsafe), under its ISC license ([testdata/LICENSE.gopwsafe](testdata/LICENSE.gopwsafe)).

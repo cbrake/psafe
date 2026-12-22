@@ -82,15 +82,6 @@ func (fs fieldList) get(t byte) []byte {
 	return nil
 }
 
-func (fs fieldList) has(t byte) bool {
-	for _, f := range fs {
-		if f.typ == t {
-			return true
-		}
-	}
-	return false
-}
-
 // set replaces the field of type t, keeping its place, or appends it. An
 // empty value removes the field, as Password Safe does.
 func (fs fieldList) set(t byte, v []byte) fieldList {
@@ -261,7 +252,7 @@ func (f *v3File) encode(password string) ([]byte, error) {
 	var out bytes.Buffer
 	out.Write(v3Tag)
 	out.Write(f.salt[:])
-	binary.Write(&out, binary.LittleEndian, f.iter)
+	out.Write(binary.LittleEndian.AppendUint32(nil, f.iter))
 	hp := sha256.Sum256(f.stretched[:])
 	out.Write(hp[:])
 	tf, err := twofish.NewCipher(f.stretched[:])
@@ -281,7 +272,7 @@ func (f *v3File) encode(password string) ([]byte, error) {
 	mac := hmac.New(sha256.New, l[:])
 	writeFields := func(fs fieldList) error {
 		for _, fd := range append(fs, field{typ: fieldEnd}) {
-			binary.Write(&plain, binary.LittleEndian, uint32(len(fd.data)))
+			plain.Write(binary.LittleEndian.AppendUint32(nil, uint32(len(fd.data))))
 			plain.WriteByte(fd.typ)
 			plain.Write(fd.data)
 			mac.Write(fd.data)

@@ -118,7 +118,7 @@ func apply(fs fieldList, c Change, now time.Time) fieldList {
 	old := recordFrom(fs)
 	changed := false
 	set := func(t byte, v []byte, was string) {
-		if string(v) != was && !(t == fNotes && strings.ReplaceAll(string(v), "\r\n", "\n") == was) {
+		if string(v) != was && (t != fNotes || strings.ReplaceAll(string(v), "\r\n", "\n") != was) {
 			fs = fs.set(t, v)
 			changed = true
 		}

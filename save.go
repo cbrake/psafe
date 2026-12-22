@@ -274,7 +274,7 @@ func writeAtomic(path string, data []byte) error {
 	}
 	ok = true
 	if d, err := os.Open(dir); err == nil {
-		d.Sync()
+		_ = d.Sync()
 		d.Close()
 	}
 	return nil

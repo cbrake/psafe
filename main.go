@@ -21,6 +21,7 @@ const usage = `psafe: use Password Safe (.psafe3) databases from the terminal
 
 Usage:
   psafe [flags] [query]              open the picker, optionally pre-filtered
+  psafe [flags] FILE [query]         open the picker on FILE
   psafe ls [flags] [query]           list entries as Group/Title and username
   psafe show [flags] <query>         show an entry (password and notes hidden
                                      unless -r)
@@ -29,6 +30,7 @@ Usage:
   psafe groups [flags]               list groups
   psafe gen [-l 20] [-S] [-c]        generate a password
   psafe lock [flags]                 forget the cached master password
+  psafe update [--check]             install the latest release from GitHub
   psafe version
 
 A query is a Group/Title path, a title, or search terms that match one
@@ -136,7 +138,7 @@ func (o *options) parse(cmd string, args []string) ([]string, error) {
 	}
 }
 
-var commands = map[string]bool{"ls": true, "list": true, "show": true, "get": true, "cp": true, "copy": true, "groups": true, "gen": true, "lock": true, "version": true, "help": true, "tui": true}
+var commands = map[string]bool{"ls": true, "list": true, "show": true, "get": true, "cp": true, "copy": true, "groups": true, "gen": true, "lock": true, "update": true, "version": true, "help": true, "tui": true}
 
 // harden keeps the decrypted database out of core dumps and stops other
 // processes of the same user from attaching to psafe or reading its memory.
@@ -185,6 +187,17 @@ func run(args []string) error {
 	case "version":
 		fmt.Println("psafe", version)
 		return nil
+	case "update":
+		check := false
+		for _, a := range args {
+			switch a {
+			case "--check", "-check", "-n":
+				check = true
+			default:
+				return fmt.Errorf("update: unknown argument %q (see psafe help)", a)
+			}
+		}
+		return runUpdate(check)
 	}
 
 	o := &options{timeout: 30}
@@ -195,6 +208,10 @@ func run(args []string) error {
 	}
 	if err != nil {
 		return fmt.Errorf("%w (see psafe help)", err)
+	}
+	// "psafe FILE [query]" opens FILE, as -f does.
+	if cmd == "tui" && o.file == "" && len(rest) > 0 && isDatabase(rest[0]) {
+		o.file, rest = rest[0], rest[1:]
 	}
 	timeout := time.Duration(o.timeout) * time.Second
 
@@ -429,4 +446,21 @@ func cmdShow(e Entry, reveal, asJSON bool) error {
 		fmt.Printf("  %-9s %s\n", "modified:", e.Rec.ModTime.Format("2006-01-02"))
 	}
 	return nil
+}
+
+// isDatabase reports whether arg names a file that is a Password Safe V3
+// database.
+func isDatabase(arg string) bool {
+	st, err := os.Stat(arg)
+	if err != nil || !st.Mode().IsRegular() {
+		return false
+	}
+	f, err := os.Open(arg)
+	if err != nil {
+		return false
+	}
+	defer f.Close()
+	var tag [4]byte
+	_, err = io.ReadFull(f, tag[:])
+	return err == nil && string(tag[:]) == "PWS3"
 }
