@@ -6,7 +6,7 @@ Use [Password Safe](https://pwsafe.org/) (`.psafe3`) databases from the terminal
 
 psafe reads and writes the same file as Password Safe and PasswdSafe on Android. When it saves, it changes only the fields you edited and keeps every other field as it was, including field types psafe does not know.
 
-![The psafe picker showing the demo database as a tree of groups, with the selected entry's details below](screenshots/tree.svg)
+![The psafe picker showing the demo database as a tree of groups, with the selected entry's details below](screenshots/tree.png)
 
 ## Why a password file
 
@@ -38,7 +38,7 @@ With an empty search, the picker shows the database as a tree of groups, the way
 
 Typing searches the database, groups first. Matching is fuzzy and never looks at passwords or notes.
 
-![Searching for git: the matching entries stay inside their groups](screenshots/search.svg)
+![Searching for git: the matching entries stay inside their groups](screenshots/search.png)
 
 - **Groups** whose name matches are listed closed, and the cursor starts on the best one, so `enter` opens it and `ctrl+t` puts it at the top. The count above the list shows how many groups matched.
 - **Entries** match on their title, username, URL and email. Words can also name the group, so `work git` finds `github` in `Work`, but an entry never matches on its group name alone: searching `work` finds the Work group, not each entry in it.
@@ -92,7 +92,7 @@ Workspace tools such as herdr and tmux may keep right clicks for their own pane 
 
 In the picker, `ctrl+x` (or `F2`) edits the selected entry and `ctrl+a` adds a new one, placed in the group under the cursor. The form has the title, group, username, password, URL, email and notes.
 
-![The edit form for an entry](screenshots/edit.svg)
+![The edit form for an entry](screenshots/edit.png)
 
 | Key | Action |
 | --- | --- |
@@ -181,7 +181,7 @@ To release, rename the `[Unreleased]` section of `CHANGELOG.md` to the version, 
 
 `testdata/` holds test databases from gopwsafe: `simple.dat` (password `password`) and `three.dat` (password `three3#;`). The tests write databases and check them with gopwsafe as an independent reader.
 
-`scripts/screenshots.sh` regenerates the screenshots in `screenshots/` from `demo.psafe3`. It needs tmux and Python 3.
+`scripts/screenshots.sh` regenerates the screenshots in `screenshots/` from `demo.psafe3`, in a real Ghostty window on Hyprland. It needs ghostty, tmux, grim and Python 3.
 
 ## References
 

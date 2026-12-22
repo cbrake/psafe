@@ -1,27 +1,47 @@
 #!/bin/sh
 # Regenerate the README screenshots in screenshots/ from demo.psafe3.
-# Needs tmux and python3.
+#
+# Each shot runs psafe in a real Ghostty window on Hyprland, drives it through
+# tmux, and captures the window with grim. Needs ghostty, tmux, hyprctl, grim
+# and python3. A window opens on the current workspace for each shot.
 set -eu
 
 cd "$(dirname "$0")/.."
-COLS=90
 tmp=$(mktemp -d)
-trap 'tmux -L psafe-shots kill-server 2>/dev/null || true; rm -rf "$tmp"' EXIT
+t="tmux -L psafe-shots -f /dev/null"
+trap '$t kill-server 2>/dev/null || true; rm -rf "$tmp"' EXIT
 
 go build -o "$tmp/psafe" .
 mkdir -p screenshots
 
-# shot NAME ROWS KEYS...: start the picker in a ROWS-high terminal, send each
-# key (a "-l text" pair types text), wait for the screen to settle, and save it
-# as screenshots/NAME.svg.
+# client address|geometry prints the screenshot window's address, or its
+# position and size for grim, if the window is open.
+client() {
+	hyprctl clients -j | python3 -c '
+import json, sys
+for c in json.load(sys.stdin):
+    if c["class"] == "psafe.shot":
+        x, y = c["at"]
+        w, h = c["size"]
+        print(c["address"] if sys.argv[1] == "address" else f"{x},{y} {w}x{h}")' "$1"
+}
+
+# shot NAME WIDTH HEIGHT KEYS...: open the picker in a window of WIDTH x HEIGHT
+# logical pixels, send each key (a "-l text" pair types text), and save the
+# window as screenshots/NAME.png.
 shot() {
-	name=$1
-	rows=$2
-	shift 2
-	t="tmux -L psafe-shots"
+	name=$1 width=$2 height=$3
+	shift 3
 	$t kill-server 2>/dev/null || true
-	$t new-session -d -s s -x $COLS -y $rows \
-		"env TERM=xterm-256color PSAFE_PASSWORD_CMD='echo demo' $tmp/psafe --no-cache demo.psafe3; sleep 60"
+	$t new-session -d -s s \
+		"env PSAFE_PASSWORD_CMD='echo demo' $tmp/psafe --no-cache demo.psafe3; sleep 600"
+	$t set -g status off
+	setsid ghostty --class=psafe.shot -e tmux -L psafe-shots attach -t s >/dev/null 2>&1 &
+	while [ -z "$(client address)" ]; do sleep 0.2; done
+	w="address:$(client address)"
+	hyprctl dispatch "hl.dsp.window.float({ action = 'enable', window = '$w' })" >/dev/null
+	hyprctl dispatch "hl.dsp.window.resize({ x = $width, y = $height, window = '$w' })" >/dev/null
+	hyprctl dispatch "hl.dsp.window.center({ window = '$w' })" >/dev/null
 	sleep 1
 	while [ $# -gt 0 ]; do
 		if [ "$1" = -l ]; then
@@ -34,10 +54,12 @@ shot() {
 		sleep 0.2
 	done
 	sleep 0.5
-	$t capture-pane -p -e -t s | python3 scripts/ansi2svg.py $COLS $rows >"screenshots/$name.svg"
-	echo "screenshots/$name.svg"
+	grim -g "$(client geometry)" "screenshots/$name.png"
+	hyprctl dispatch "hl.dsp.window.close({ window = '$w' })" >/dev/null
+	while [ -n "$(client address)" ]; do sleep 0.2; done
+	echo "screenshots/$name.png"
 }
 
-shot tree 24 Right Down Down Down Right Down Down Right Down
-shot search 24 -l git Down
-shot edit 14 -l gitea C-x
+shot tree 575 340 Right Down Down Down Right Down Down Right Down
+shot search 575 340 -l git Down
+shot edit 575 215 -l gitea C-x
