@@ -6,6 +6,8 @@ Use [Password Safe](https://pwsafe.org/) (`.psafe3`) databases from the terminal
 
 psafe reads and writes the same file as Password Safe and PasswdSafe on Android. When it saves, it changes only the fields you edited and keeps every other field as it was, including field types psafe does not know.
 
+![The psafe picker showing the demo database as a tree of groups, with the selected entry's details below](screenshots/tree.svg)
+
 ## Why a password file
 
 With Password Safe, you own your passwords. They live in one encrypted file on your own devices, so they are not part of a centralized platform that attackers target because it holds millions of vaults. To use the same passwords on every device, sync the file with any tool you already trust, such as Syncthing, Dropbox or pCloud.
@@ -35,6 +37,8 @@ Run `psafe` with no command, optionally with a search: `psafe github`. To open a
 With an empty search, the picker shows the database as a tree of groups, the way Password Safe does: nested groups such as `Work.Email` appear as `Email` inside `Work`, with the number of entries in each. Groups start closed.
 
 Typing searches the database, groups first. Matching is fuzzy and never looks at passwords or notes.
+
+![Searching for git: the matching entries stay inside their groups](screenshots/search.svg)
 
 - **Groups** whose name matches are listed closed, and the cursor starts on the best one, so `enter` opens it and `ctrl+t` puts it at the top. The count above the list shows how many groups matched.
 - **Entries** match on their title, username, URL and email. Words can also name the group, so `work git` finds `github` in `Work`, but an entry never matches on its group name alone: searching `work` finds the Work group, not each entry in it.
@@ -87,6 +91,8 @@ Workspace tools such as herdr and tmux may keep right clicks for their own pane 
 ## Editing
 
 In the picker, `ctrl+x` (or `F2`) edits the selected entry and `ctrl+a` adds a new one, placed in the group under the cursor. The form has the title, group, username, password, URL, email and notes.
+
+![The edit form for an entry](screenshots/edit.svg)
 
 | Key | Action |
 | --- | --- |
@@ -174,6 +180,8 @@ CI runs `go vet`, the tests with the race detector, `govulncheck` and `golangci-
 To release, rename the `[Unreleased]` section of `CHANGELOG.md` to the version, commit, and push a tag such as `v0.1.0`. The release workflow builds the binaries with GoReleaser and publishes them with that section as the release notes.
 
 `testdata/` holds test databases from gopwsafe: `simple.dat` (password `password`) and `three.dat` (password `three3#;`). The tests write databases and check them with gopwsafe as an independent reader.
+
+`scripts/screenshots.sh` regenerates the screenshots in `screenshots/` from `demo.psafe3`. It needs tmux and Python 3.
 
 ## References
 
