@@ -51,3 +51,35 @@ func TestResolvePath(t *testing.T) {
 		t.Errorf("failed part: got %q", failed)
 	}
 }
+
+func TestLevelMatch(t *testing.T) {
+	db := nestedDB(t)
+	names := func(es []Entry, gs []string) string {
+		var out []string
+		for _, g := range gs {
+			out = append(out, "["+strings.ReplaceAll(g, "\x00", "/")+"]")
+		}
+		for _, e := range es {
+			out = append(out, e.Rec.Title)
+		}
+		return strings.Join(out, ",")
+	}
+	cases := []struct {
+		level []string
+		term  string
+		want  string
+	}{
+		{[]string{""}, "wo", "[Work]"},          // top level only
+		{[]string{""}, "lo", "loose"},           // top-level entry
+		{[]string{""}, "gmail", ""},             // nothing deeper
+		{[]string{"Work"}, "g", "github"},       // not gmail in Work/Email
+		{[]string{"Work"}, "e", "[Work/Email]"}, // a group inside
+		{[]string{""}, "rk", "[Work]"},          // substring fallback
+	}
+	for _, c := range cases {
+		es, gs := levelMatch(db.Entries, c.level, c.term)
+		if got := names(es, gs); got != c.want {
+			t.Errorf("%v %q: got %q, want %q", c.level, c.term, got, c.want)
+		}
+	}
+}

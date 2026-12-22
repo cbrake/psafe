@@ -59,11 +59,11 @@ Picker keys:
   type to search     up/down, ctrl+p/ctrl+n  move
   ctrl+b/ctrl+f, page up/down  move a page
   right/left  open/close a group (when not searching)
-  enter    copy password and quit; on a group, open or close it
+  enter    copy password (the picker stays open); on a group, open or close it
   ctrl+t   put the group at the top of the tree (esc moves back up)
   ctrl+e   expand all, or collapse all when already expanded: the selected
            group, else the top group, else everything
-  ctrl+y   copy password, stay open       ctrl+u  copy username
+  ctrl+y   copy password                  ctrl+u  copy username
   ctrl+l   copy URL                       ctrl+o  open URL in the browser
   ctrl+r   show or hide password, notes   esc     clear search, go up, or quit
 

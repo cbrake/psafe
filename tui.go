@@ -123,16 +123,27 @@ func (m *model) refilter() {
 	m.toggled = map[string]bool{}
 	m.groupHit, m.ownUnder = map[string]bool{}, map[string]bool{}
 	m.groups = nil
+	_, isPath := parseSearch(m.input.Value())
 	if strings.TrimSpace(q) == "" {
 		m.matches, m.shown = scoped, scoped
 	} else {
-		m.matches = filterEntries(scoped, q, true)
-		for _, k := range matchGroups(scoped, q) {
-			for _, g := range within {
-				if isUnder(k, g) {
-					m.groups = append(m.groups, k)
-					m.groupHit[k] = true
-					break
+		if isPath {
+			// After a "/", the text names something at that level, as in
+			// a shell path: groups and entries directly inside whose
+			// names start with it.
+			m.matches, m.groups = levelMatch(scoped, within, strings.TrimSpace(q))
+			for _, k := range m.groups {
+				m.groupHit[k] = true
+			}
+		} else {
+			m.matches = filterEntries(scoped, q, true)
+			for _, k := range matchGroups(scoped, q) {
+				for _, g := range within {
+					if isUnder(k, g) {
+						m.groups = append(m.groups, k)
+						m.groupHit[k] = true
+						break
+					}
 				}
 			}
 		}
@@ -563,11 +574,8 @@ func (m *model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.setOpen(!r.expanded)
 				return m, nil
 			}
-			if ok, cmd := m.copyField("password"); ok {
-				return m, tea.Quit
-			} else {
-				return m, cmd
-			}
+			_, cmd := m.copyField("password")
+			return m, cmd
 		case "ctrl+y":
 			_, cmd := m.copyField("password")
 			return m, cmd
@@ -627,6 +635,9 @@ func (m *model) View() string {
 		labels := make([]string, len(m.scope))
 		for i, k := range m.scope {
 			labels[i] = strings.ReplaceAll(k, "\x00", " › ")
+			if k == "" {
+				labels[i] = "/"
+			}
 		}
 		crumb = stGroup.Render(truncate(printable(strings.Join(labels, ", ")), m.width/2)) + " "
 	case m.root != "":
@@ -653,7 +664,7 @@ func (m *model) View() string {
 	case m.status != "":
 		b.WriteString(stErr.Render(m.status))
 	case m.searching():
-		b.WriteString(stMuted.Render(truncate("enter copy password · ^t group to top · ^u user · ^l url · esc clear", m.width)))
+		b.WriteString(stMuted.Render(truncate("enter copy · ^t group to top · ^u user · ^l url · esc clear", m.width)))
 	case m.root != "":
 		b.WriteString(stMuted.Render(truncate("→/← open/close · ^e expand/collapse all · enter copy · ^t group to top · ^u user · esc up", m.width)))
 	default:

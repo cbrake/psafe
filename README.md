@@ -30,18 +30,18 @@ A search can start with a group path, like a directory path in a shell:
 | `work/` | everything in Work |
 | `work/em/gm` | `gm` in the group under Work whose name starts with `em` |
 | `/home/bank` | `bank` in Home, starting from the top even when a group is pinned |
+| `/custom` | the top-level group Customer, and nothing deeper |
 
-Each part before the last `/` picks the groups at that level whose names start with it, ignoring letter case, with a fuzzy match as a fallback. When a part matches several groups, all of them are searched. The groups the path reaches show above the list, or "no group matches" when a part finds none. Without a leading `/`, the path starts from the pinned group. To search for a slash itself, type `\/`.
+Each part before the last `/` picks the groups at that level whose names start with it, ignoring letter case, with a fuzzy match as a fallback. The part after the last `/` names the groups and entries directly at that level whose names start with it (or, when none do, contain it), the way a shell completes a path. When a part matches several groups, all of them are searched. The groups the path reaches show above the list, or "no group matches" when a part finds none. Without a leading `/`, the path starts from the pinned group. To search for a slash itself, type `\/`.
 
 `ctrl+t` puts the group under the cursor (or the selected entry's group) at the top of the tree: only that group is shown, its path appears above the list, and searches stay inside it. `esc` moves back up one group at a time.
 
 | Key | Action |
 | --- | --- |
 | `→` / `←` | Open / close a group; `←` on an entry moves to its group |
-| `enter` | Copy the password and quit; on a group, open or close it |
+| `enter` | Copy the password; the picker stays open. On a group, open or close it |
 | `ctrl+t` | Put the group at the top of the tree |
 | `ctrl+e` | Expand all, or collapse all when everything is already open: the selected group and every group inside it; on an entry, the group at the top, or the whole tree |
-| `ctrl+y` | Copy the password and stay open |
 | `ctrl+u` / `ctrl+l` | Copy the username / URL |
 | `ctrl+o` | Open the URL in the browser |
 | `ctrl+r` | Show or hide the password and notes |

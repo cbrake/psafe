@@ -16,8 +16,10 @@ import (
 //
 // Each part before the last "/" picks the groups at that level whose name
 // starts with it (letter case ignored), falling back to a fuzzy match when
-// none does. The text after the last "/" is searched inside them. "\/"
-// searches for a literal slash.
+// none does. The text after the last "/" names the groups and entries
+// directly inside them whose names start with it, so "/custom" finds the
+// top-level group Customer and nothing deeper. "\/" searches for a literal
+// slash.
 
 type searchPath struct {
 	absolute bool     // started with "/"
@@ -130,3 +132,41 @@ func inGroup(es []Entry, key string) []Entry {
 
 // isUnder reports whether group k is strictly inside group g.
 func isUnder(k, g string) bool { return g == "" && k != "" || strings.HasPrefix(k, g+"\x00") }
+
+// levelMatch finds the groups and entries directly inside the groups in
+// level whose names start with term, ignoring letter case. When none does,
+// names containing term match instead.
+func levelMatch(entries []Entry, level []string, term string) (matches []Entry, groups []string) {
+	lt := strings.ToLower(term)
+	tree := buildTree(entries)
+	find := func(has func(string) bool) {
+		for _, g := range level {
+			n := tree
+			if g != "" {
+				for _, p := range strings.Split(g, "\x00") {
+					if n = n.children[p]; n == nil {
+						break
+					}
+				}
+			}
+			if n == nil {
+				continue
+			}
+			for _, c := range sortedChildren(n) {
+				if has(strings.ToLower(c.name)) {
+					groups = append(groups, c.key)
+				}
+			}
+			for _, e := range n.entries {
+				if has(strings.ToLower(e.Rec.Title)) {
+					matches = append(matches, e)
+				}
+			}
+		}
+	}
+	find(func(name string) bool { return strings.HasPrefix(name, lt) })
+	if len(matches) == 0 && len(groups) == 0 {
+		find(func(name string) bool { return strings.Contains(name, lt) })
+	}
+	return matches, groups
+}
