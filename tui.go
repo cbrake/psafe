@@ -57,6 +57,11 @@ type model struct {
 	idle     time.Duration // close the picker after this long with no key pressed
 	idleSeq  int
 	idledOut bool
+	form     *form // the entry being edited, or nil
+	menu     *menu // the right-click menu, or nil
+
+	lastClick   int // the row last clicked, to notice double clicks
+	lastClickAt time.Time
 }
 
 // runTUI runs the picker. It closes itself after idle with no key pressed,
@@ -67,9 +72,9 @@ func runTUI(db *DB, query string, timeout, idle time.Duration) error {
 	in.Placeholder = "search"
 	in.SetValue(query)
 	in.Focus()
-	m := &model{db: db, input: in, timeout: timeout, idle: idle, expanded: map[string]bool{}, history: map[string]string{}}
+	m := &model{db: db, input: in, timeout: timeout, idle: idle, expanded: map[string]bool{}, history: map[string]string{}, lastClick: -1}
 	m.refilter()
-	_, err := tea.NewProgram(m, tea.WithAltScreen()).Run()
+	_, err := tea.NewProgram(m, tea.WithAltScreen(), tea.WithMouseAllMotion()).Run()
 	if err == nil && m.idledOut {
 		fmt.Fprintf(os.Stderr, "psafe: closed after %s with no activity.\n", idle)
 	}
@@ -501,13 +506,34 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		return m, nil
 	case tea.KeyMsg:
+		if m.menu != nil && m.form == nil {
+			_, cmd := m.updateMenu(msg)
+			return m, tea.Batch(cmd, m.idleTimer())
+		}
 		_, cmd := m.update(msg)
 		return m, tea.Batch(cmd, m.idleTimer())
+	case tea.MouseMsg:
+		if m.menu != nil && m.form == nil {
+			_, cmd := m.updateMenu(msg)
+			return m, tea.Batch(cmd, m.idleTimer())
+		}
+		if msg.Action == tea.MouseActionMotion {
+			return m, nil
+		}
+		return m, tea.Batch(m.mouse(msg), m.idleTimer())
 	}
 	return m.update(msg)
 }
 
 func (m *model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	if ws, ok := msg.(tea.WindowSizeMsg); ok && m.form != nil {
+		m.form.resize(ws.Width, ws.Height)
+	}
+	if _, ok := msg.(tea.WindowSizeMsg); !ok && m.form != nil {
+		if _, ok := msg.(clearStatusMsg); !ok {
+			return m.updateForm(msg)
+		}
+	}
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
@@ -597,6 +623,10 @@ func (m *model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case "ctrl+r":
 			m.reveal = !m.reveal
 			return m, nil
+		case "ctrl+a":
+			return m, m.openForm(true)
+		case "ctrl+x", "f2":
+			return m, m.openForm(false)
 		case "ctrl+e":
 			m.toggleAll()
 			return m, nil
@@ -615,6 +645,16 @@ func (m *model) View() string {
 	if m.width == 0 {
 		return ""
 	}
+	if m.form != nil {
+		return m.formView()
+	}
+	if m.menu != nil {
+		return m.overlayMenu(m.listView())
+	}
+	return m.listView()
+}
+
+func (m *model) listView() string {
 	var b strings.Builder
 	counts := fmt.Sprintf("%d/%d", len(m.matches), len(inGroup(m.db.Entries, m.view)))
 	if len(m.groups) > 0 {
@@ -664,11 +704,11 @@ func (m *model) View() string {
 	case m.status != "":
 		b.WriteString(stErr.Render(m.status))
 	case m.searching():
-		b.WriteString(stMuted.Render(truncate("enter copy · ^t group to top · ^u user · ^l url · esc clear", m.width)))
+		b.WriteString(stMuted.Render(truncate("enter copy · ^x edit · ^a add · ^t top · ^u user · ^l url · esc clear", m.width)))
 	case m.root != "":
-		b.WriteString(stMuted.Render(truncate("→/← open/close · ^e expand/collapse all · enter copy · ^t group to top · ^u user · esc up", m.width)))
+		b.WriteString(stMuted.Render(truncate("enter copy · ^x edit · ^a add · →/← open · ^e all · ^t top · ^u user · esc up", m.width)))
 	default:
-		b.WriteString(stMuted.Render(truncate("→/← open/close · ^e expand/collapse all · enter copy · ^t group to top · ^u user · esc quit", m.width)))
+		b.WriteString(stMuted.Render(truncate("enter copy · ^x edit · ^a add · →/← open · ^e all · ^t top · ^u user · esc quit", m.width)))
 	}
 	return b.String()
 }

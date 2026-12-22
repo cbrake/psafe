@@ -1,8 +1,8 @@
 # psafe
 
-Read [Password Safe](https://pwsafe.org/) (`.psafe3`) databases from the terminal, as a command line tool or a fast interactive picker.
+Use [Password Safe](https://pwsafe.org/) (`.psafe3`) databases from the terminal, as a command line tool or a fast interactive picker that can also edit and add entries.
 
-psafe is read-only for now: it never writes to the database, so Password Safe and PasswdSafe on Android keep working on the same file.
+psafe reads and writes the same file as Password Safe and PasswdSafe on Android. When it saves, it changes only the fields you edited and keeps every other field as it was, including field types psafe does not know.
 
 ## Install
 
@@ -51,6 +51,40 @@ Each part before the last `/` picks the groups at that level whose names start w
 While searching, `→` and `←` move within the search text instead.
 
 The picker uses the terminal's colors, so it follows the Omarchy theme. To open it in a floating window from a key binding, launch it in a terminal with the `TUI.float` app ID, which Omarchy floats: `xdg-terminal-exec --app-id=TUI.float -e psafe`.
+
+## Mouse
+
+In the picker, the wheel moves the selection and a click selects a row. Clicking a group's `▸`/`▾` marker, or clicking a group that is already selected, opens or closes it. A double click on an entry copies its password, like `enter`.
+
+A right click opens a menu of the actions for that row, each with its key: copy the password, username or URL, open the URL, show the password, edit, add an entry in the same group, or put the group at the top. On a group, it opens or closes it, expands everything, puts it at the top, or adds an entry in it. Pick an item with a click, or with `↑`/`↓` and `enter`; `esc` or a click elsewhere closes the menu.
+
+In the edit form, a click moves to the field clicked.
+
+While psafe uses the mouse, hold `shift` to select text with the terminal as usual.
+
+## Editing
+
+In the picker, `ctrl+x` (or `F2`) edits the selected entry and `ctrl+a` adds a new one, placed in the group under the cursor. The form has the title, group, username, password, URL, email and notes.
+
+| Key | Action |
+| --- | --- |
+| `tab` / `shift+tab`, `↓` / `↑`, `enter` | Next / previous field (`enter` starts a new line in the notes) |
+| `ctrl+g` | Generate a 20-character password |
+| `ctrl+r` | Show or hide the password |
+| `ctrl+s` | Save |
+| `esc` | Cancel; with unsaved changes, press it twice |
+
+Groups nest with dots, as in Password Safe: `Work.Email` is Email inside Work.
+
+Saving is careful:
+
+- psafe refuses to save while Password Safe has the database open (its `.plk` lock file), and takes the same lock while it writes.
+- It refuses when the file changed since psafe opened it, for example from another computer through Dropbox; quit and open it again.
+- It decrypts the file it is about to write and checks it holds exactly the intended content.
+- It copies the current file to `~/.local/state/psafe/backups/` (the newest 20 are kept), then writes the new file next to the database and renames it into place, so the database is never half written.
+- Changing a password records the time, and adds the old password to the entry's password history when the entry keeps one.
+- Entries that are protected in Password Safe, and aliases and shortcuts, are not edited; change them in Password Safe.
+- No two entries can share the same group, title and username, the same rule Password Safe follows.
 
 ## Command line
 
@@ -110,10 +144,10 @@ go test ./...
 go build -o psafe .
 ```
 
-`testdata/` holds test databases from gopwsafe: `simple.dat` (password `password`) and `three.dat` (password `three3#;`).
+`testdata/` holds test databases from gopwsafe: `simple.dat` (password `password`) and `three.dat` (password `three3#;`). The tests write databases and check them with gopwsafe as an independent reader.
 
 ## References
 
-- [gopwsafe](https://github.com/tkuhlman/gopwsafe): the Go library psafe uses to read the database. It also writes databases and has a web app (PWA) front end; psafe does not use those parts yet.
+- [gopwsafe](https://github.com/tkuhlman/gopwsafe): a Go library for the V3 format, which psafe's tests use to check the files psafe writes. psafe reads and writes the format itself (`psafe3.go`), so that saving keeps every field, including ones gopwsafe does not know. gopwsafe also has a web app (PWA) front end.
 - [Password Safe format V3](https://github.com/pwsafe/pwsafe/blob/master/docs/formatV3.txt): the `.psafe3` format psafe reads.
 - [Password Safe format V4](https://github.com/pwsafe/pwsafe/blob/master/docs/formatV4.txt): the newer format. psafe does not support it yet.

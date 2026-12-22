@@ -17,7 +17,7 @@ import (
 
 var version = "dev"
 
-const usage = `psafe: read Password Safe (.psafe3) databases from the terminal
+const usage = `psafe: use Password Safe (.psafe3) databases from the terminal
 
 Usage:
   psafe [flags] [query]              open the picker, optionally pre-filtered
@@ -66,6 +66,9 @@ Picker keys:
   ctrl+y   copy password                  ctrl+u  copy username
   ctrl+l   copy URL                       ctrl+o  open URL in the browser
   ctrl+r   show or hide password, notes   esc     clear search, go up, or quit
+  ctrl+x   edit the selected entry        ctrl+a  add an entry (ctrl+s saves)
+  mouse    wheel moves, click selects or opens a group, double click copies
+           right click opens a menu of actions for the row
 
 The picker closes itself after the cache time with no key pressed.
 `

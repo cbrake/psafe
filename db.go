@@ -2,8 +2,8 @@ package main
 
 import (
 	"bufio"
+	"crypto/sha256"
 	"encoding/binary"
-	"encoding/hex"
 	"encoding/xml"
 	"errors"
 	"fmt"
@@ -17,14 +17,13 @@ import (
 	"unicode"
 
 	"github.com/sahilm/fuzzy"
-	"github.com/tkuhlman/gopwsafe/pwsafe"
 	"golang.org/x/term"
 )
 
 // Entry is one record of the database, with the fields psafe shows.
 type Entry struct {
 	ID  string
-	Rec pwsafe.Record
+	Rec Record
 }
 
 // Path names an entry as Group/Title, the form the CLI accepts and prints.
@@ -104,6 +103,10 @@ type DB struct {
 	// CacheFor is how long the cached master password lives after each
 	// use, or 0 when it is not cached.
 	CacheFor time.Duration
+
+	file     *v3File  // the decrypted file, every field as read
+	password string   // the master password, to save with
+	diskSum  [32]byte // SHA-256 of the file as read, to notice changes on disk
 }
 
 // defaultDBPath finds the database to open: the -f flag, then $PSAFE_DB,
@@ -226,23 +229,24 @@ func openDB(path, password string) (*DB, error) {
 	if err := checkHeader(path); err != nil {
 		return nil, err
 	}
-	v3, err := pwsafe.OpenPWSafeFile(path, password)
+	data, err := os.ReadFile(path)
 	if err != nil {
-		if strings.Contains(err.Error(), "invalid password") {
-			return nil, errors.New("wrong password")
+		return nil, err
+	}
+	f, err := decodeV3(data, password)
+	if err != nil {
+		if errors.Is(err, errWrongPassword) {
+			return nil, err
 		}
 		return nil, fmt.Errorf("opening %s: %w", path, err)
 	}
-	db := &DB{Path: path}
-	for id, rec := range v3.Records {
-		// Password Safe stores notes with Windows line endings.
-		rec.Notes = strings.ReplaceAll(rec.Notes, "\r\n", "\n")
-		db.Entries = append(db.Entries, Entry{ID: hex.EncodeToString(id[:]), Rec: rec})
-	}
-	sort.Slice(db.Entries, func(i, j int) bool {
-		return strings.ToLower(db.Entries[i].Path()) < strings.ToLower(db.Entries[j].Path())
-	})
-	return db, nil
+	return &DB{
+		Path:     path,
+		Entries:  entriesFrom(f),
+		file:     f,
+		password: password,
+		diskSum:  sha256.Sum256(data),
+	}, nil
 }
 
 // Filter returns the entries matching every whitespace-separated term of
