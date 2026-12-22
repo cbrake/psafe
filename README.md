@@ -6,6 +6,10 @@ Use [Password Safe](https://pwsafe.org/) (`.psafe3`) databases from the terminal
 
 psafe reads and writes the same file as Password Safe and PasswdSafe on Android. When it saves, it changes only the fields you edited and keeps every other field as it was, including field types psafe does not know.
 
+## Why a password file
+
+With Password Safe, you own your passwords. They live in one encrypted file on your own devices, so they are not part of a centralized platform that attackers target because it holds millions of vaults. To use the same passwords on every device, sync the file with any tool you already trust, such as Syncthing, Dropbox or pCloud.
+
 ## Install
 
 Download the binary for your machine from the [releases](https://github.com/cbrake/psafe/releases) (`x86_64` for most PCs), make it executable, and put it on your `PATH`, for example as `~/.local/bin/psafe`. Or build it from source:
@@ -21,7 +25,7 @@ go build -o ~/.local/bin/psafe .
 `demo.psafe3` is a sample database to explore psafe with. Its master password is `demo`, and every entry in it is made up.
 
 ```bash
-psafe -f demo.psafe3
+psafe demo.psafe3
 ```
 
 ## Picker
