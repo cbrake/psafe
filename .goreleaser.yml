@@ -49,5 +49,7 @@ checksum:
   # against this file
   name_template: "checksums.txt"
 
+# The release notes come from .release-notes.md (see before hooks); the
+# changelog section must stay enabled, or GoReleaser drops those notes too.
 changelog:
-  disable: true
+  sort: asc
