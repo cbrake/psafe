@@ -22,7 +22,12 @@ var (
 	stOK       = lipgloss.NewStyle().Foreground(lipgloss.Color("2"))
 	stErr      = lipgloss.NewStyle().Foreground(lipgloss.Color("1"))
 	stRule     = lipgloss.NewStyle().Foreground(lipgloss.Color("8"))
+	// stLogo matches the indigo of the [psafe] logo.
+	stLogo = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.AdaptiveColor{Light: "#4d59ab", Dark: "#8f99e0"})
 )
+
+// logo is the [psafe] name shown at the top left of every screen.
+var logo = stLogo.Render("[psafe]") + " "
 
 type clearStatusMsg struct{ seq int }
 
@@ -68,7 +73,7 @@ type model struct {
 // so an unattended terminal does not keep the decrypted database on hand.
 func runTUI(db *DB, query string, timeout, idle time.Duration) error {
 	in := textinput.New()
-	in.Prompt = stPrompt.Render("> ")
+	in.Prompt = logo + stPrompt.Render("> ")
 	in.Placeholder = "search"
 	in.SetValue(query)
 	in.Focus()
@@ -517,7 +522,7 @@ func (m *model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
-		m.input.Width = max(msg.Width-4, 10)
+		m.input.Width = max(msg.Width-lipgloss.Width(m.input.Prompt)-2, 10)
 		m.move(0)
 		return m, nil
 	case clearStatusMsg:

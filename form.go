@@ -263,7 +263,7 @@ func (m *model) formView() string {
 	if f.id == "" {
 		title = "New entry"
 	}
-	b.WriteString(stPrompt.Render(title) + "\n")
+	b.WriteString(logo + stPrompt.Render(title) + "\n")
 	b.WriteString(stRule.Render(strings.Repeat("─", m.width)) + "\n")
 	for i, in := range f.inputs {
 		label := stLabel.Render(formLabels[i])

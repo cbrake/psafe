@@ -2,6 +2,10 @@
 
 Each release's section here becomes its notes on GitHub. Before tagging, rename `[Unreleased]` to the version, such as `[0.1.0] - 2026-12-22`.
 
+## [Unreleased]
+
+- **[psafe] at the top left:** the picker and the edit form show the name in the logo's color.
+
 ## [0.1.0] - 2026-12-22
 
 - **Search and copy from the terminal:** a picker shows the database as a tree of groups, with fuzzy search, group paths such as `work/em/gm`, and one-key copying of the password, username or URL. The clipboard is cleared after 30 seconds.
