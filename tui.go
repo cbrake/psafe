@@ -340,6 +340,14 @@ func (m *model) setOpen(open bool) {
 	}
 	if open {
 		if r.isGroup() && !r.expanded {
+			// Open one level: the groups inside start closed.
+			for _, k := range m.subgroups(r.group.key) {
+				if m.searching() {
+					m.toggled[k] = false
+				} else {
+					m.expanded[k] = false
+				}
+			}
 			set(r.group.key, true)
 		}
 		return
@@ -355,6 +363,26 @@ func (m *model) setOpen(open bool) {
 			return
 		}
 	}
+}
+
+// subgroups lists the keys of every group below key.
+func (m *model) subgroups(key string) []string {
+	n := buildTree(m.shown)
+	for _, p := range strings.Split(key, "\x00") {
+		if n = n.children[p]; n == nil {
+			return nil
+		}
+	}
+	var keys []string
+	var walk func(*treeNode)
+	walk = func(n *treeNode) {
+		for _, c := range n.children {
+			keys = append(keys, c.key)
+			walk(c)
+		}
+	}
+	walk(n)
+	return keys
 }
 
 // isOpen reports whether a group is shown open.
