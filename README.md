@@ -181,7 +181,7 @@ To release, rename the `[Unreleased]` section of `CHANGELOG.md` to the version, 
 
 `testdata/` holds test databases from gopwsafe: `simple.dat` (password `password`) and `three.dat` (password `three3#;`). The tests write databases and check them with gopwsafe as an independent reader.
 
-`scripts/screenshots.sh` regenerates the screenshots in `screenshots/` from `demo.psafe3`, in a real Ghostty window on Hyprland. It needs ghostty, tmux, grim and Python 3.
+`scripts/screenshots.sh` regenerates the screenshots in `screenshots/` from `demo.psafe3`, in a real foot window on Hyprland. It needs foot, tmux, grim and Python 3.
 
 ## References
 
