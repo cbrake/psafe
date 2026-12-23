@@ -62,10 +62,17 @@ func (m *model) mouse(msg tea.MouseMsg) tea.Cmd {
 	m.move(0)
 
 	if r.isGroup() {
-		// The marker sits after the selection bar and the indent.
+		// A click opens a closed group. An open group closes on a click on
+		// its marker, which sits after the selection bar and the indent, or
+		// once it is selected. The second click of a double click does
+		// nothing when the first opened or closed the group.
 		marker := 2 + 2*r.depth
-		if (msg.X >= marker && msg.X <= marker+1) || wasSelected || double {
+		if double && m.clickToggled {
 			m.lastClick = -1
+			return nil
+		}
+		m.clickToggled = !r.expanded || (msg.X >= marker && msg.X <= marker+1) || wasSelected
+		if m.clickToggled {
 			m.setOpen(!r.expanded)
 		}
 		return nil

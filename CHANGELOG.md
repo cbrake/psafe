@@ -4,6 +4,8 @@ Each release's section here becomes its notes on GitHub. Before tagging, rename 
 
 ## [Unreleased]
 
+- **One click opens a group:** clicking a closed group selects and opens it.
+
 ## [0.1.1] - 2026-12-23
 
 - **[psafe] at the top left:** the picker and the edit form show the name in the logo's color.

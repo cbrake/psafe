@@ -67,6 +67,8 @@ type model struct {
 
 	lastClick   int // the row last clicked, to notice double clicks
 	lastClickAt time.Time
+	// clickToggled reports whether the last click opened or closed a group.
+	clickToggled bool
 }
 
 // runTUI runs the picker. It closes itself after idle with no key pressed,
